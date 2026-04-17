@@ -883,7 +883,7 @@
     <!-- Sağ: İletişim formu -->
     <div class="bg-white rounded-3xl p-8 shadow-2xl">
       <h3 class="font-black text-xl text-gray-900 mb-6">Hızlı İletişim Formu</h3>
-      <form id="contact-form" class="space-y-4" novalidate>
+      <form id="contact-form" class="space-y-4" novalidate action="https://formspree.io/f/xbdqoadk" method="POST">
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label for="name" class="block text-xs font-semibold text-gray-600 mb-1.5">Adınız</label>
@@ -1062,24 +1062,45 @@
     });
   });
 
-  // ── İletişim Formu ──
-  document.getElementById('contact-form').addEventListener('submit', function(e) {
+  // ── İletişim Formu — Formspree entegrasyonu ──
+  document.getElementById('contact-form').addEventListener('submit', async function(e) {
     e.preventDefault();
-    const name = this.name.value.trim();
-    const email = this.email.value.trim();
+    const name    = this.name.value.trim();
+    const email   = this.email.value.trim();
     if (!name || !email) {
       alert('Lütfen ad ve e-posta alanlarını doldurunuz.');
       return;
     }
-    // Form gönderim simülasyonu (Gerçek projede Formspree/Netlify Forms vs. kullanılır)
     const btn = this.querySelector('button[type="submit"]');
-    btn.textContent = 'Gönderiliyor...';
     btn.disabled = true;
-    setTimeout(() => {
-      document.getElementById('form-success').classList.remove('hidden');
-      btn.classList.add('hidden');
-      this.reset();
-    }, 900);
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg> Gönderiliyor...';
+    try {
+      const res = await fetch('https://formspree.io/f/xbdqoadk', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name:    this.name.value,
+          email:   this.email.value,
+          company: this.company.value,
+          service: this.service.value,
+          message: this.message.value,
+        })
+      });
+      if (res.ok) {
+        document.getElementById('form-success').classList.remove('hidden');
+        btn.classList.add('hidden');
+        this.reset();
+      } else {
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerHTML = 'Mesaj Gönder <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>';
+        alert(data?.errors?.[0]?.message || 'Bir hata oluştu, lütfen tekrar deneyin.');
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = 'Mesaj Gönder <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>';
+      alert('Bağlantı hatası. Lütfen sayfayı yenileyip tekrar deneyin.');
+    }
   });
 
   // ── Intersection Observer: Kartlar için yumuşak görünüm ──
